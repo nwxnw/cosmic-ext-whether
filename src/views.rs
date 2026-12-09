@@ -963,7 +963,12 @@ impl AppModel {
     fn view_footer(&self) -> Element<'_, Message> {
         // --- Footer: "Updated X min ago"(left) + "Whether · vX" About link (right) ---
         let updated_text = self.last_updated.map(|updated| {
-            let elapsed = updated.elapsed().as_secs() / 60;
+            // Wall-clock, so the minutes include time spent suspended.
+            let elapsed = std::time::SystemTime::now()
+                .duration_since(updated)
+                .unwrap_or_default()
+                .as_secs()
+                / 60;
             if elapsed == 0 {
                 fl!("updated-now")
             } else {

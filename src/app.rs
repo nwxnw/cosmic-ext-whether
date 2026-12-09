@@ -23,6 +23,11 @@ const POPUP_SCREEN_MARGIN: f32 = 16.0;
 /// another instance's change) start after a random delay in this range, so
 /// instances on several outputs don't hit the weather APIs together.
 const BACKGROUND_FETCH_DELAY_MS: std::ops::Range<u64> = 500..3000;
+/// The fetch after a resume waits this long, on top of the background delay,
+/// so it doesn't race the network coming back up.
+const RESUME_FETCH_DELAY: std::time::Duration = std::time::Duration::from_secs(5);
+/// The one retry after a failed resume fetch.
+const RESUME_RETRY_DELAY: std::time::Duration = std::time::Duration::from_secs(60);
 
 use crate::backend;
 use crate::config::{self, detect_military_time, WhetherConfig, APP_ID};
@@ -61,13 +66,16 @@ pub struct AppModel {
     pub(crate) search_done: bool,
     pub(crate) hourly_offset: usize,
     pub(crate) expanded_day: Option<usize>,
-    pub(crate) last_updated: Option<std::time::Instant>,
+    pub(crate) last_updated: Option<std::time::SystemTime>,
     pub(crate) location_names: Vec<String>,
     pub(crate) alerts: Alerts,
     /// Alert ids the user has expanded. Keyed on id, not index, so the set
     /// survives a refresh in which entries shift as alerts expire.
     pub(crate) expanded_alerts: HashSet<String>,
     pub(crate) fetch_generation: u64,
+    /// The fetch generation whose first failure retries quietly instead of
+    /// showing an error: the fetch sent on resume.
+    pub(crate) quiet_generation: Option<u64>,
     pub(crate) military_time: bool,
     pub(crate) output_height: Option<f32>,
 }
@@ -102,6 +110,7 @@ impl Default for AppModel {
             alerts: Alerts::default(),
             expanded_alerts: HashSet::new(),
             fetch_generation: 0,
+            quiet_generation: None,
             military_time: false,
             output_height: None,
         }
@@ -143,6 +152,8 @@ pub enum Message {
     Ignore,
     /// (output name, logical height) from a Wayland output event.
     OutputHeight(String, f32),
+    /// The system woke from suspend.
+    Resumed,
 }
 
 impl cosmic::Application for AppModel {
@@ -349,7 +360,14 @@ impl cosmic::Application for AppModel {
             Some(Message::OutputHeight(info.name?, height as f32))
         });
 
-        Subscription::batch(vec![config_sub, timer_sub, output_sub])
+        let sleep_sub = Subscription::run(|| {
+            use cosmic::iced::futures::StreamExt;
+            weathervane::sleep_stream().map(|event| match event {
+                weathervane::SleepEvent::Resumed => Message::Resumed,
+            })
+        });
+
+        Subscription::batch(vec![config_sub, timer_sub, output_sub, sleep_sub])
     }
 
     fn on_close_requested(&self, id: window::Id) -> Option<Message> {
@@ -517,7 +535,8 @@ impl AppModel {
                 match *result {
                     Ok(result) => {
                         self.fetch_state = FetchState::Loaded;
-                        self.last_updated = Some(std::time::Instant::now());
+                        self.quiet_generation = None;
+                        self.last_updated = Some(std::time::SystemTime::now());
 
                         let old_config = self.config.clone();
                         let idx = self.config.active_location_index;
@@ -554,6 +573,13 @@ impl AppModel {
                         }
                     }
                     Err(e) => {
+                        if self.quiet_generation.take() == Some(generation) {
+                            tracing::warn!(
+                                "weather fetch after resume failed, retrying in {}s: {e}",
+                                RESUME_RETRY_DELAY.as_secs()
+                            );
+                            return delayed_fetch(generation, RESUME_RETRY_DELAY);
+                        }
                         tracing::warn!("weather fetch failed: {e}");
                         self.fetch_state = FetchState::Error(e);
                     }
@@ -757,6 +783,13 @@ impl AppModel {
                 );
             }
             Message::Ignore => {}
+            Message::Resumed => {
+                // A connection pooled before the suspend is dead by now.
+                weathervane::reset_http_client();
+                if self.config.active_location().is_some() {
+                    return self.start_resume_fetch();
+                }
+            }
         }
         Task::none()
     }
@@ -791,18 +824,32 @@ impl AppModel {
     fn start_background_fetch(&mut self) -> Task<Message> {
         self.fetch_generation = self.fetch_generation.wrapping_add(1);
         self.fetch_state = FetchState::Loading;
-        let generation = self.fetch_generation;
-        let span = BACKGROUND_FETCH_DELAY_MS.end - BACKGROUND_FETCH_DELAY_MS.start;
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| u64::from(d.subsec_nanos()))
-            .unwrap_or_default();
-        let delay =
-            std::time::Duration::from_millis(BACKGROUND_FETCH_DELAY_MS.start + nanos % span);
-        Task::perform(tokio::time::sleep(delay), move |_| {
-            cosmic::Action::App(Message::DelayedFetch(generation))
-        })
+        delayed_fetch(self.fetch_generation, std::time::Duration::ZERO)
     }
+
+    /// The fetch after a resume. Leaves the fetch state alone, so the
+    /// previous data stays on screen while it runs, and its first failure
+    /// retries once instead of showing an error.
+    fn start_resume_fetch(&mut self) -> Task<Message> {
+        self.fetch_generation = self.fetch_generation.wrapping_add(1);
+        self.quiet_generation = Some(self.fetch_generation);
+        delayed_fetch(self.fetch_generation, RESUME_FETCH_DELAY)
+    }
+}
+
+/// A `DelayedFetch` after `base` plus a random delay from
+/// `BACKGROUND_FETCH_DELAY_MS`.
+fn delayed_fetch(generation: u64, base: std::time::Duration) -> Task<Message> {
+    let span = BACKGROUND_FETCH_DELAY_MS.end - BACKGROUND_FETCH_DELAY_MS.start;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| u64::from(d.subsec_nanos()))
+        .unwrap_or_default();
+    let delay =
+        base + std::time::Duration::from_millis(BACKGROUND_FETCH_DELAY_MS.start + nanos % span);
+    Task::perform(async move { tokio::time::sleep(delay).await }, move |_| {
+        cosmic::Action::App(Message::DelayedFetch(generation))
+    })
 }
 
 /// The fields that actually determine "which" weather to fetch. Excludes cached_grid/name
@@ -932,5 +979,46 @@ mod tests {
         assert_eq!(m.panel_badge_severity(), None);
         assert_eq!(m.page, Page::Setup);
         assert_ne!(m.fetch_generation, generation, "in-flight fetch dropped");
+    }
+
+    fn failed(generation: u64) -> Message {
+        Message::WeatherFetched(generation, Box::new(Err("offline".into())))
+    }
+
+    #[test]
+    fn resume_fetch_fails_quietly_once_then_shows_the_error() {
+        let mut m = AppModel::default();
+        m.config.locations.push(one_location());
+        m.fetch_state = FetchState::Loaded;
+
+        let _ = m.handle(Message::Resumed);
+        let generation = m.fetch_generation;
+        assert!(
+            matches!(m.fetch_state, FetchState::Loaded),
+            "no loading state"
+        );
+
+        let _ = m.handle(failed(generation));
+        assert!(
+            matches!(m.fetch_state, FetchState::Loaded),
+            "first failure quiet"
+        );
+
+        let _ = m.handle(failed(generation));
+        assert!(
+            matches!(m.fetch_state, FetchState::Error(_)),
+            "retry failure shows"
+        );
+    }
+
+    #[test]
+    fn a_refresh_after_resume_fails_loudly() {
+        let mut m = AppModel::default();
+        m.config.locations.push(one_location());
+        let _ = m.handle(Message::Resumed);
+
+        let _ = m.handle(Message::FetchWeather);
+        let _ = m.handle(failed(m.fetch_generation));
+        assert!(matches!(m.fetch_state, FetchState::Error(_)));
     }
 }
