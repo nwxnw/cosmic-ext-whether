@@ -130,7 +130,7 @@ fn alerts_from_result(res: weathervane::Result<weathervane::AlertReport>) -> Ale
             }
         }
         Err(e) => {
-            eprintln!("whether: alert fetch failed: {e}");
+            tracing::warn!("alert fetch failed: {e}");
             Alerts::Unavailable(e.to_string())
         }
     }

@@ -554,6 +554,7 @@ impl AppModel {
                         }
                     }
                     Err(e) => {
+                        tracing::warn!("weather fetch failed: {e}");
                         self.fetch_state = FetchState::Error(e);
                     }
                 }
