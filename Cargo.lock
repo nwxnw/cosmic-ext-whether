@@ -6289,9 +6289,9 @@ dependencies = [
 
 [[package]]
 name = "weathervane"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d037271070e8ed293c09f1fab706ab7a4dfba9c4d35ec4fc26538f4e905d791"
+checksum = "31d1486d250fc7c2deb2898b83533d8cc7d6501d589a716b46159a7b3100bb58"
 dependencies = [
  "async-stream",
  "chrono",

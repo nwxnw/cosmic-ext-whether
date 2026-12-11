@@ -46,6 +46,19 @@ alerts-national = { $count ->
 }
 alert-until = Bis { $time }
 alert-full-description = Vollständige Beschreibung
+# MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
+alert-kind-wind = Wind
+alert-kind-snow-ice = Snow and ice
+alert-kind-thunderstorm = Thunderstorms
+alert-kind-fog = Fog
+alert-kind-high-temperature = High temperatures
+alert-kind-low-temperature = Low temperatures
+alert-kind-coastal-event = Coastal event
+alert-kind-forest-fire = Forest fire
+alert-kind-avalanche = Avalanches
+alert-kind-rain = Rain
+alert-kind-flooding = Flooding
+alert-kind-rain-flood = Rain and flooding
 
 ## Footer
 # `$minutes` is a number, so a plural selector works here if your language needs one.

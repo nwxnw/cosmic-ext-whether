@@ -20,6 +20,18 @@ pub struct WeatherAlert {
     pub event: String,
     pub headline: String,
     pub severity: AlertSeverity,
+    /// MeteoAlarm's hazard type; `None` for other providers and when
+    /// MeteoAlarm's classification couldn't be read.
+    pub kind: Option<weathervane::AwarenessType>,
+}
+
+/// What a national group gathers on.
+#[derive(Debug, PartialEq)]
+pub enum Hazard<'a> {
+    /// A MeteoAlarm hazard type, the same in every country.
+    Kind(weathervane::AwarenessType),
+    /// The provider's `event` wording, where no type is known.
+    Event(&'a str),
 }
 
 impl WeatherAlert {
@@ -28,9 +40,16 @@ impl WeatherAlert {
     pub fn key(&self) -> String {
         format!("{}|{}", self.id, self.area_desc)
     }
+
+    pub fn hazard(&self) -> Hazard<'_> {
+        match self.kind {
+            Some(k) if k != weathervane::AwarenessType::Unknown => Hazard::Kind(k),
+            _ => Hazard::Event(&self.event),
+        }
+    }
 }
 
-/// One row of a national feed: every alert sharing an (`event`, `severity`)
+/// One row of a national feed: every alert sharing a (`hazard`, `severity`)
 /// pair, in first-seen order. Never empty.
 pub struct AlertGroup<'a> {
     pub members: Vec<&'a WeatherAlert>,
@@ -48,7 +67,11 @@ impl<'a> AlertGroup<'a> {
     /// UI state key for the group row. Prefixed so it can never collide with
     /// a `WeatherAlert::key()`.
     pub fn key(&self) -> String {
-        format!("group|{}|{:?}", self.first().event, self.first().severity)
+        format!(
+            "group|{:?}|{:?}",
+            self.first().hazard(),
+            self.first().severity
+        )
     }
 
     pub fn areas(&self) -> Vec<&'a str> {
@@ -69,7 +92,7 @@ impl<'a> AlertGroup<'a> {
     }
 }
 
-/// Group a national feed by (`event`, `severity`) in first-seen order. A
+/// Group a national feed by (`hazard`, `severity`) in first-seen order. A
 /// national feed is largely one event repeated per region, so alert
 /// rows read as duplicates.
 pub fn group_alerts(alerts: &[WeatherAlert]) -> Vec<AlertGroup<'_>> {
@@ -77,7 +100,7 @@ pub fn group_alerts(alerts: &[WeatherAlert]) -> Vec<AlertGroup<'_>> {
     for a in alerts {
         match groups
             .iter_mut()
-            .find(|g| g.first().event == a.event && g.first().severity == a.severity)
+            .find(|g| g.first().hazard() == a.hazard() && g.first().severity == a.severity)
         {
             Some(g) => g.members.push(a),
             None => groups.push(AlertGroup { members: vec![a] }),
@@ -144,13 +167,14 @@ pub struct CurrentObservation {
 /// AirQuality struct mapped from weathervane's AirQualityData
 #[derive(Debug, Clone)]
 pub struct AirQuality {
-    pub aqi: i32,
+    /// `None` when the provider sent no reading
+    pub aqi: Option<i32>,
     pub category: weathervane::AqiCategory,
-    pub pm2_5: f32,
-    pub pm10: f32,
-    pub ozone: f32,
-    pub no2: f32,
-    pub co: f32,
+    pub pm2_5: Option<f32>,
+    pub pm10: Option<f32>,
+    pub ozone: Option<f32>,
+    pub no2: Option<f32>,
+    pub co: Option<f32>,
     pub severity: u8, // 0..=5, best-to-worst; drives the chip tint
 }
 
@@ -568,6 +592,7 @@ mod tests {
             event: event.into(),
             headline: String::new(),
             severity,
+            kind: None,
         }
     }
 
@@ -606,6 +631,24 @@ mod tests {
 
     fn highs_and_lows(days: &[DaySummary]) -> Vec<(Option<i32>, Option<i32>)> {
         days.iter().map(|d| (d.high, d.low)).collect()
+    }
+
+    #[test]
+    fn one_hazard_type_groups_across_event_wording() {
+        use weathervane::AwarenessType as T;
+        // Germany sends both wordings as awareness type Wind
+        let mut gale = alert("gale-force gusts", AlertSeverity::Moderate);
+        gale.kind = Some(T::Wind);
+        let mut storm = alert("storm gusts", AlertSeverity::Moderate);
+        storm.kind = Some(T::Wind);
+        let mut unknown = alert("storm gusts", AlertSeverity::Moderate);
+        unknown.kind = Some(T::Unknown);
+        let list = vec![gale, storm, unknown];
+
+        let groups = group_alerts(&list);
+        let counts: Vec<usize> = groups.iter().map(|g| g.count()).collect();
+        assert_eq!(counts, vec![2, 1], "Unknown groups on its event");
+        assert_ne!(groups[0].key(), groups[1].key());
     }
 
     #[test]

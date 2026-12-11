@@ -336,8 +336,7 @@ impl AppModel {
                     for group in group_alerts(list) {
                         let expanded = self.expanded_alerts.contains(&group.key());
                         let title = cosmic::iced::widget::row![
-                            widget::text::body(capitalize_first(&group.first().event))
-                                .width(Length::Fill),
+                            widget::text::body(alert_title(group.first())).width(Length::Fill),
                             widget::text::caption(group.count().to_string())
                                 .class(cosmic::theme::Text::Color(muted_color())),
                         ]
@@ -375,7 +374,7 @@ impl AppModel {
                 _ => {
                     for alert in alerts {
                         let expanded = self.expanded_alerts.contains(&alert.key());
-                        let mut event = widget::text::body(capitalize_first(&alert.event));
+                        let mut event = widget::text::body(alert_title(alert));
                         if alert.severity == AlertSeverity::Extreme {
                             event = event.font(cosmic::font::bold());
                         }
@@ -572,14 +571,18 @@ impl AppModel {
             let uv: Option<(String, bool)> = hero_uv_index
                 .filter(|u| *u >= 3.0)
                 .map(|u| (format!("{} {}", u.round() as i32, uv_level(u)), u >= 11.0));
-            let aqi = self.air_quality.as_ref();
+            // A missing reading whos no AQI
+            let aqi = self
+                .air_quality
+                .as_ref()
+                .and_then(|a| a.aqi.map(|value| (value, a)));
 
-            if let Some(a) = aqi.filter(|a| a.severity >= 3) {
+            if let Some((value, a)) = aqi.filter(|(_, a)| a.severity >= 3) {
                 let sev = a.severity;
                 let label = format!(
                     "{}: {} {}",
                     fl!("label-aqi"),
-                    a.aqi,
+                    value,
                     aqi_category_label(a.category)
                 );
                 let pill: Element<'_, Message> = widget::container(widget::text::body(label))
@@ -620,14 +623,14 @@ impl AppModel {
                 hero_content = hero_content.push(health);
             } else {
                 let mut spans = Vec::new();
-                if let Some(a) = aqi {
+                if let Some((value, a)) = aqi {
                     spans.push(
                         cosmic::iced::widget::span::<(), _>(format!("{}  ", fl!("label-aqi")))
                             .color(muted),
                     );
                     spans.push(cosmic::iced::widget::span::<(), _>(format!(
                         "{} {}",
-                        a.aqi,
+                        value,
                         aqi_category_label(a.category)
                     )));
                 }
@@ -710,22 +713,27 @@ impl AppModel {
                 more_col = more_col.push(stat_line(muted, secondary));
             }
 
-            // AQI pollutant sub-block (only when air quality is present).
-            if let Some(a) = aqi {
+            // AQI pollutant sub-block: the readings the provider sent, if any.
+            let pollutants: Vec<(String, String)> = aqi
+                .map(|a| {
+                    [
+                        ("PM2.5".to_string(), a.pm2_5),
+                        ("PM10".to_string(), a.pm10),
+                        (fl!("label-ozone"), a.ozone),
+                    ]
+                    .into_iter()
+                    .filter_map(|(label, v)| v.map(|v| (label, format!("{v:.0}"))))
+                    .collect()
+                })
+                .unwrap_or_default();
+            if !pollutants.is_empty() {
                 let heading: Element<'_, Message> = cosmic::iced::widget::rich_text([
                     cosmic::iced::widget::span::<(), _>(fl!("label-air-quality")),
                     cosmic::iced::widget::span::<(), _>("  (µg/m³)").color(muted),
                 ])
                 .into();
                 more_col = more_col.push(heading);
-                more_col = more_col.push(stat_line(
-                    muted,
-                    vec![
-                        ("PM2.5".to_string(), format!("{:.0}", a.pm2_5)),
-                        ("PM10".to_string(), format!("{:.0}", a.pm10)),
-                        (fl!("label-ozone"), format!("{:.0}", a.ozone)),
-                    ],
-                ));
+                more_col = more_col.push(stat_line(muted, pollutants));
             }
 
             more = more.push(more_col);
@@ -1046,7 +1054,7 @@ impl AppModel {
             .and_then(|key| self.alerts.list().iter().find(|a| a.key() == key));
         let content: Element<'_, Message> = match alert {
             Some(alert) => {
-                let title = widget::text::title4(capitalize_first(&alert.event));
+                let title = widget::text::title4(alert_title(alert));
                 // Monospace and never reflowed: NWS text is column-aligned
                 // teletype with hard breaks, and the width is sized to it.
                 let body = widget::scrollable(widget::text::monotext(alert.description.clone()))
@@ -1318,6 +1326,27 @@ fn alert_glyph<'a>(severity: &AlertSeverity) -> Element<'a, Message> {
         .into()
 }
 
+/// Alert title: MeteoAlarm's hazard type in the UI language, else the
+/// provider's own `event` wording.
+fn alert_title(alert: &crate::types::WeatherAlert) -> String {
+    use weathervane::AwarenessType as T;
+    match alert.kind {
+        Some(T::Wind) => fl!("alert-kind-wind"),
+        Some(T::SnowIce) => fl!("alert-kind-snow-ice"),
+        Some(T::Thunderstorm) => fl!("alert-kind-thunderstorm"),
+        Some(T::Fog) => fl!("alert-kind-fog"),
+        Some(T::HighTemperature) => fl!("alert-kind-high-temperature"),
+        Some(T::LowTemperature) => fl!("alert-kind-low-temperature"),
+        Some(T::CoastalEvent) => fl!("alert-kind-coastal-event"),
+        Some(T::ForestFire) => fl!("alert-kind-forest-fire"),
+        Some(T::Avalanche) => fl!("alert-kind-avalanche"),
+        Some(T::Rain) => fl!("alert-kind-rain"),
+        Some(T::Flooding) => fl!("alert-kind-flooding"),
+        Some(T::RainFlood) => fl!("alert-kind-rain-flood"),
+        _ => capitalize_first(&alert.event),
+    }
+}
+
 /// MeteoAlarm events arrive as the feed wrote them ("wind gusts"); NWS
 /// events are title-cased. Lift the first letter so both read alike.
 fn capitalize_first(s: &str) -> String {
@@ -1355,6 +1384,8 @@ fn aqi_category_label(c: weathervane::AqiCategory) -> String {
         AqiCategory::Eu(Eu::Poor) => fl!("aqi-cat-poor"),
         AqiCategory::Eu(Eu::VeryPoor) => fl!("aqi-cat-very-poor"),
         AqiCategory::Eu(Eu::ExtremelyPoor) => fl!("aqi-cat-extremely-poor"),
+        // `Unknown`: no reading, which never reaches the view
+        _ => String::new(),
     }
 }
 
@@ -1426,7 +1457,7 @@ fn condition_label(c: weathervane::WeatherCondition) -> String {
         C::SnowShowers => fl!("condition-snow-showers"),
         C::Thunderstorm => fl!("condition-thunderstorm"),
         C::ThunderstormHail => fl!("condition-thunderstorm-hail"),
-        C::Unknown => fl!("condition-unknown"),
+        _ => fl!("condition-unknown"),
     }
 }
 /// Display hour for an hourly column head, e.g. "3 PM" or "15:00"

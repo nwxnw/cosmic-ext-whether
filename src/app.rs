@@ -895,6 +895,7 @@ mod tests {
             event: "Wind".into(),
             headline: String::new(),
             severity: AlertSeverity::Moderate,
+            kind: None,
         }
     }
 

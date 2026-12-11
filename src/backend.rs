@@ -143,9 +143,27 @@ fn map_alert(entry: weathervane::AlertEntry) -> WeatherAlert {
         event: a.event,
         headline: a.headline,
         description: a.description,
-        severity: map_severity(a.severity),
+        severity: alert_severity(a.severity, a.awareness),
+        kind: a.awareness.map(|aw| aw.kind),
         expires: a.expires,
         area_desc: entry.area_desc,
+    }
+}
+
+/// MeteoAlarm's awareness level where the alert has one, by MeteoAlarm's
+/// CAP equivalence; the provider's `cap:severity` otherwise. The two can
+/// disagree, and the level is the one MeteoAlarm colours its map by.
+fn alert_severity(
+    cap: weathervane::AlertSeverity,
+    awareness: Option<weathervane::MeteoAlarmAwareness>,
+) -> AlertSeverity {
+    use weathervane::AwarenessLevel as L;
+    match awareness.map(|a| a.level) {
+        Some(L::Green) => AlertSeverity::Minor,
+        Some(L::Yellow) => AlertSeverity::Moderate,
+        Some(L::Orange) => AlertSeverity::Severe,
+        Some(L::Red) => AlertSeverity::Extreme,
+        _ => map_severity(cap),
     }
 }
 
@@ -271,7 +289,7 @@ fn map_severity(s: weathervane::AlertSeverity) -> AlertSeverity {
         S::Severe => AlertSeverity::Severe,
         S::Moderate => AlertSeverity::Moderate,
         S::Minor => AlertSeverity::Minor,
-        S::Unknown => AlertSeverity::Unknown,
+        _ => AlertSeverity::Unknown,
     }
 }
 
@@ -297,6 +315,8 @@ fn aqi_severity_index(c: &weathervane::AqiCategory) -> u8 {
         AqiCategory::Us(Us::Unhealthy) | AqiCategory::Eu(Eu::Poor) => 3,
         AqiCategory::Us(Us::VeryUnhealthy) | AqiCategory::Eu(Eu::VeryPoor) => 4,
         AqiCategory::Us(Us::Hazardous) | AqiCategory::Eu(Eu::ExtremelyPoor) => 5,
+        // `Unknown`: no reading, which the view doesn't show
+        _ => 0,
     }
 }
 
@@ -314,6 +334,7 @@ mod tests {
                 headline: String::new(),
                 description: String::new(),
                 expires: chrono::DateTime::UNIX_EPOCH,
+                awareness: None,
             },
             area_desc: "ClarkCounty".into(),
         }
@@ -375,5 +396,46 @@ mod tests {
         };
         let alerts = alerts_from_result(Ok(report));
         assert!(matches!(&alerts, Alerts::National(a) if a.len() == 2));
+    }
+
+    fn aware(
+        kind: weathervane::AwarenessType,
+        level: weathervane::AwarenessLevel,
+    ) -> Option<weathervane::MeteoAlarmAwareness> {
+        Some(weathervane::MeteoAlarmAwareness { kind, level })
+    }
+
+    #[test]
+    fn awareness_level_sets_severity_over_cap_severity() {
+        use weathervane::{AlertSeverity as Cap, AwarenessLevel as L, AwarenessType as T};
+        // Rosenheim: a yellow wind alert whose cap:severity says Minor
+        let yellow = aware(T::Wind, L::Yellow);
+        assert_eq!(alert_severity(Cap::Minor, yellow), AlertSeverity::Moderate);
+        assert_eq!(
+            alert_severity(Cap::Minor, aware(T::Wind, L::Green)),
+            AlertSeverity::Minor
+        );
+        assert_eq!(
+            alert_severity(Cap::Moderate, aware(T::Wind, L::Orange)),
+            AlertSeverity::Severe
+        );
+        assert_eq!(
+            alert_severity(Cap::Severe, aware(T::Wind, L::Red)),
+            AlertSeverity::Extreme
+        );
+        assert_eq!(alert_severity(Cap::Severe, None), AlertSeverity::Severe);
+        assert_eq!(
+            alert_severity(Cap::Severe, aware(T::Wind, L::Unknown)),
+            AlertSeverity::Severe
+        );
+    }
+
+    #[test]
+    fn map_alert_carries_the_awareness_type() {
+        use weathervane::{AwarenessLevel as L, AwarenessType as T};
+        let mut e = entry("a");
+        e.alert.awareness = aware(T::Fog, L::Yellow);
+        assert_eq!(map_alert(e).kind, Some(T::Fog));
+        assert_eq!(map_alert(entry("b")).kind, None);
     }
 }
