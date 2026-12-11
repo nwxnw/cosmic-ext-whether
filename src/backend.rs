@@ -32,30 +32,25 @@ pub async fn fetch_weather(
     // shim future: US-only, best-effort. Runs concurrently with weathervane calls
     let shim_fut = async {
         if !is_us {
-            return None;
+            return Ok(None);
         }
         // reuse cached grid if present, else /points
         let from_cache = cached_grid.is_some();
         let grid = match &cached_grid {
             Some(g) => g.clone(),
-            None => match nws::fetch_points(&lat, &lon).await {
-                Ok((g, _name)) => g,
-                Err(_) => return None,
-            },
+            None => nws::fetch_points(&lat, &lon).await?.0,
         };
-        let (periods, geometry) = nws::fetch_forecast(&grid, use_fahrenheit).await.ok()?;
-        // A cached grid can predate the v0.3.0 write fix and belong to a
-        // different location; the response polygon is the only evidence of
-        // that. A grid just derived from /points needs no check.
+        let (periods, geometry) = nws::fetch_forecast(&grid, use_fahrenheit).await?;
         if from_cache && !nws::grid_matches(geometry.as_ref(), latf, lonf) {
-            let (fresh, _name) = nws::fetch_points(&lat, &lon).await.ok()?;
-            let (periods, _) = nws::fetch_forecast(&fresh, use_fahrenheit).await.ok()?;
-            // Accept whatever this yields - /points is authoritative for these
-            // coordinates whatever the polygon says.
-            return Some((fresh, periods));
+            tracing::warn!("cached NWS grid does not match the location, re-fetching /points");
+            let (fresh, _name) = nws::fetch_points(&lat, &lon).await?;
+            let (periods, _) = nws::fetch_forecast(&fresh, use_fahrenheit).await?;
+            // /points is authoritative, so the fresh grid is not re-checked.
+            return Ok(Some((fresh, periods)));
         }
-        Some((grid, periods))
+        Ok::<_, nws::NwsError>(Some((grid, periods)))
     };
+
     let (weather_res, aq_res, alerts_res, shim) = tokio::join!(
         weathervane::fetch_weather(latf, lonf, temp_unit, measurement),
         weathervane::fetch_air_quality(latf, lonf, None),
@@ -64,13 +59,20 @@ pub async fn fetch_weather(
     );
 
     let weather = weather_res.map_err(|e| e.to_string())?;
-    let air_quality = aq_res.ok().map(map_air_quality);
+    let air_quality = aq_res
+        .inspect_err(|e| tracing::warn!("air quality fetch failed: {e}"))
+        .ok()
+        .map(map_air_quality);
     let alerts = alerts_from_result(alerts_res);
 
     let unit_str = if use_fahrenheit { "F" } else { "C" };
     let speed_unit = measurement.wind_speed_unit();
 
     // Only daily periods + cached grid depend on the shim.
+    let shim = shim.unwrap_or_else(|e| {
+        tracing::debug!("NWS forecast failed, using Open-Meteo: {e}");
+        None
+    });
     let (daily_periods, cached_grid) = match shim {
         Some((grid, periods)) => (periods, Some(grid)),
         None => (

@@ -64,15 +64,23 @@ impl WhetherConfig {
 
 pub fn load_config() -> (WhetherConfig, Option<Config>) {
     // Try loading v5 config
-    if let Ok(config) = Config::new(APP_ID, WhetherConfig::VERSION) {
-        match WhetherConfig::get_entry(&config) {
+    match Config::new(APP_ID, WhetherConfig::VERSION) {
+        Ok(config) => match WhetherConfig::get_entry(&config) {
             Ok(cfg) => return (cfg, Some(config)),
-            Err((_, cfg)) => {
-                // Partial load succeeded — new fields get defaults
+            Err((errors, cfg)) => {
+                // Missing keys are normal on first run and after a field is
+                // added; anything else means a stored value was discarded.
+                for e in errors
+                    .iter()
+                    .filter(|e| !matches!(e, cosmic_config::Error::NotFound))
+                {
+                    tracing::warn!("config value failed to load, using default: {e}");
+                }
                 let _ = cfg.write_entry(&config);
                 return (cfg, Some(config));
             }
-        }
+        },
+        Err(e) => tracing::warn!("config unavailable, settings will not be saved: {e}"),
     }
 
     // v5 config doesn't exist - try migrating from v3
@@ -119,7 +127,9 @@ pub fn load_config() -> (WhetherConfig, Option<Config>) {
 
 pub fn save_config(config_handle: &Option<Config>, cfg: &WhetherConfig) {
     if let Some(handle) = config_handle {
-        let _ = cfg.write_entry(handle);
+        if let Err(e) = cfg.write_entry(handle) {
+            tracing::warn!("config save failed: {e}");
+        }
     }
 }
 

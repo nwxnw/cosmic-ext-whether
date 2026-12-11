@@ -42,7 +42,7 @@ pub async fn fetch_points(lat: &str, lon: &str) -> Result<(GridInfo, String), Nw
         .get(&url)
         .send()
         .await
-        .map_err(|e| NwsError::Network(e.to_string()))?;
+        .map_err(|e| NwsError::Network(e.without_url().to_string()))?;
 
     if !resp.status().is_success() {
         return Err(NwsError::Api(format!(
@@ -54,7 +54,7 @@ pub async fn fetch_points(lat: &str, lon: &str) -> Result<(GridInfo, String), Nw
     let points: PointsResponse = resp
         .json()
         .await
-        .map_err(|e| NwsError::Parse(e.to_string()))?;
+        .map_err(|e| NwsError::Parse(e.without_url().to_string()))?;
 
     let props = &points.properties;
     let grid = GridInfo {
@@ -88,7 +88,7 @@ pub async fn fetch_forecast(
         .get(&url)
         .send()
         .await
-        .map_err(|e| NwsError::Network(e.to_string()))?;
+        .map_err(|e| NwsError::Network(e.without_url().to_string()))?;
 
     if !resp.status().is_success() {
         return Err(NwsError::Api(format!(
@@ -100,7 +100,7 @@ pub async fn fetch_forecast(
     let forecast: ForecastResponse = resp
         .json()
         .await
-        .map_err(|e| NwsError::Parse(e.to_string()))?;
+        .map_err(|e| NwsError::Parse(e.without_url().to_string()))?;
 
     Ok((forecast.properties.periods, forecast.geometry))
 }
