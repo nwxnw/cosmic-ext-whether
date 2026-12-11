@@ -46,6 +46,7 @@ alerts-national = { $count ->
 }
 alert-until = Bis { $time }
 alert-full-description = Vollständige Beschreibung
+# TODO: Translate English stubs
 # MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
 alert-kind-wind = Wind
 alert-kind-snow-ice = Snow and ice
