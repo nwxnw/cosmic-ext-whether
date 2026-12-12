@@ -49,18 +49,18 @@ alert-until = Przez { $time }
 alert-full-description = Pełny opis
 # TODO: Translate English stubs
 # MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
-alert-kind-wind = Wind
-alert-kind-snow-ice = Snow and ice
-alert-kind-thunderstorm = Thunderstorms
-alert-kind-fog = Fog
-alert-kind-high-temperature = High temperatures
-alert-kind-low-temperature = Low temperatures
-alert-kind-coastal-event = Coastal event
-alert-kind-forest-fire = Forest fire
-alert-kind-avalanche = Avalanches
-alert-kind-rain = Rain
-alert-kind-flooding = Flooding
-alert-kind-rain-flood = Rain and flooding
+alert-kind-wind = Wiatr
+alert-kind-snow-ice = Śnieg i lód
+alert-kind-thunderstorm = Burze z piorunami
+alert-kind-fog = Mgła
+alert-kind-high-temperature = Wysokie temperatury
+alert-kind-low-temperature = Niskie temperatury
+alert-kind-coastal-event = Zjawiska przybrzeżne
+alert-kind-forest-fire = Pożary lasów
+alert-kind-avalanche = Lawiny
+alert-kind-rain = Deszcz
+alert-kind-flooding = Zagrożenie powodziowe
+alert-kind-rain-flood = Deszcze i podtopienia
 
 ## Footer
 # `$minutes` is a number, so a plural selector works here if your language needs one.
