@@ -24,7 +24,7 @@ label-humidity = Páratartalom
 label-aqi = AQI
 label-uv = UV
 feels-like = Hőérzet: {$temp}
-gusting-to = széllökések: {$gust}
+gusting-to = lökésekben {$gust}
 
 ## Current card - "More" expander
 label-more = Több
@@ -44,7 +44,7 @@ alerts-national = { $count ->
     [one] 1 országos riasztás, a területe nem határozható meg
    *[other] { $count } országos riasztás, a területe nem határozható meg
 }
-alert-until = Eddig: { $time }
+alert-until = Érvényes eddig: { $time }
 alert-full-description = Teljes leírás
 # MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
 alert-kind-wind = Szél
@@ -55,7 +55,7 @@ alert-kind-high-temperature = Magas hőmérséklet
 alert-kind-low-temperature = Alacsony hőmérséklet
 alert-kind-coastal-event = Parti jelenség
 alert-kind-forest-fire = Erdőtűz
-alert-kind-avalanche = Lavinaveszély
+alert-kind-avalanche = Lavina
 alert-kind-rain = Eső
 alert-kind-flooding = Árvíz
 alert-kind-rain-flood = Eső és árvíz
