@@ -47,7 +47,6 @@ alerts-national = { $count ->
 }
 alert-until = Przez { $time }
 alert-full-description = Pełny opis
-# TODO: Translate English stubs
 # MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
 alert-kind-wind = Wiatr
 alert-kind-snow-ice = Śnieg i lód
@@ -151,3 +150,5 @@ about-summary = Dane z Open-Meteo, NWS & JMA
 about-summary-2 = poprzez weathervane
 about-homepage = Strona domowa
 about-issues = Zgłoś problem
+# TODO: Translate English stubs
+about-meteoalarm = European alerts: meteoalarm.org

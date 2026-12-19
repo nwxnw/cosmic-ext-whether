@@ -145,3 +145,5 @@ about-summary = Adatok: Open-Meteo, NWS és JMA
 about-summary-2 = a weathervane segítségével
 about-homepage = Honlap
 about-issues = Hiba jelentése
+# TODO: Translate English stub
+about-meteoalarm = European alerts: meteoalarm.org

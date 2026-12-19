@@ -146,3 +146,5 @@ about-summary = Daten von Open-Meteo, NWS & JMA
 about-summary-2 = via weathervane
 about-homepage = Webseite
 about-issues = Problem melden
+# TODO: Translate English stubs
+about-meteoalarm = European alerts: meteoalarm.org

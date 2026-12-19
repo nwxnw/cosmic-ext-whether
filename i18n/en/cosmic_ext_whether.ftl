@@ -145,3 +145,4 @@ about-summary = Data from Open-Meteo, NWS & JMA
 about-summary-2 = via weathervane
 about-homepage = Homepage
 about-issues = Report an issue
+about-meteoalarm = European alerts: meteoalarm.org

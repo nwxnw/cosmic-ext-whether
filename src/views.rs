@@ -1030,9 +1030,26 @@ impl AppModel {
             .align_x(Alignment::Center)
             .spacing(sp.space_xxxs);
 
+        let meteoalarm = widget::button::link(fl!("about-meteoalarm")).on_press(Message::OpenUrl(
+            "https://meteoalarm.org/en/live/".to_string(),
+        ));
+        // MeteoAlarm's required redistribution disclaimer. Published in English
+        // only, so it is not a translation key.
+        let meteoalarm_disclaimer = widget::text::caption(
+            "Time delays between this app and the www.meteoalarm.org website are possible. \
+            For the most up-to-date awareness information as published by the participating \
+            National Meteorological and Hydrological Services, please refer to www.meteoalarm.org.",
+        )
+        .align_x(Alignment::Center)
+        .width(Length::Fill);
+
+        let meteoalarm_credit = cosmic::iced::widget::column![meteoalarm, meteoalarm_disclaimer]
+            .align_x(Alignment::Center)
+            .spacing(sp.space_xxxs);
+
         let license = widget::text::caption("GPL-3.0");
 
-        let body = cosmic::iced::widget::column![identity, links, license]
+        let body = cosmic::iced::widget::column![identity, links, meteoalarm_credit, license]
             .align_x(Alignment::Center)
             .spacing(sp.space_s)
             .width(Length::Fill)
