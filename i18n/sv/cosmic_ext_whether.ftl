@@ -45,6 +45,7 @@ alerts-national = { $count ->
     *[other] { $count } varningar i hela landet, ditt område kunde inte fastställas
 }
 alert-until = Till { $time }
+# MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
 alert-full-description = Fullständig beskrivning
 alert-kind-wind = Vind
 alert-kind-snow-ice = Snö och is
@@ -52,7 +53,7 @@ alert-kind-thunderstorm = Åskväder
 alert-kind-fog = Dimma
 alert-kind-high-temperature = Höga temperaturer
 alert-kind-low-temperature = Låga temperaturer
-alert-kind-coastal-event = Kustevenemang
+alert-kind-coastal-event = Kusthändelse
 alert-kind-forest-fire = Skogsbrand
 alert-kind-avalanche = Laviner
 alert-kind-rain = Regn
