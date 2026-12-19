@@ -1,4 +1,4 @@
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path transform="translate(-1.09 -2.40) scale(1.15)" d="M 4.4 10.8 A 1.8 1.8 0 0 1 4.6 7.4 A 2.4 2.4 0 0 1 9.2 6.2 A 1.7 1.7 0 0 1 11.6 8.0 A 1.6 1.6 0 0 1 11.6 10.8 Z" stroke="#232323" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#232323"><circle cx="5.6" cy="12.6" r="0.55"/><circle cx="8.2" cy="13.4" r="0.55"/><circle cx="10.8" cy="12.6" r="0.55"/></g>
+  <path transform="translate(-2.06 -4.34) scale(1.28)" d="M 4.4 10.8 A 1.8 1.8 0 0 1 4.6 7.4 A 2.4 2.4 0 0 1 9.2 6.2 A 1.7 1.7 0 0 1 11.6 8.0 A 1.6 1.6 0 0 1 11.6 10.8 Z" stroke="#232323" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#232323"><circle cx="5.1" cy="12.5" r="0.68"/><circle cx="8.0" cy="14.3" r="0.68"/><circle cx="10.9" cy="12.5" r="0.68"/></g>
 </svg>
