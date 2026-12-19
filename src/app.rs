@@ -67,7 +67,6 @@ pub struct AppModel {
     pub(crate) hourly_offset: usize,
     pub(crate) expanded_day: Option<usize>,
     pub(crate) last_updated: Option<std::time::SystemTime>,
-    pub(crate) location_names: Vec<String>,
     pub(crate) alerts: Alerts,
     /// Alert ids the user has expanded. Keyed on id, not index, so the set
     /// survives a refresh in which entries shift as alerts expire.
@@ -106,7 +105,6 @@ impl Default for AppModel {
             hourly_offset: 0,
             expanded_day: None,
             last_updated: None,
-            location_names: Vec::new(),
             alerts: Alerts::default(),
             expanded_alerts: HashSet::new(),
             fetch_generation: 0,
@@ -179,7 +177,6 @@ impl cosmic::Application for AppModel {
             Page::Main
         };
 
-        let location_names = config.locations.iter().map(|l| l.name.clone()).collect();
         let military_time = detect_military_time();
 
         let mut app = Self {
@@ -187,7 +184,6 @@ impl cosmic::Application for AppModel {
             config,
             config_handle,
             page,
-            location_names,
             military_time,
             ..Default::default()
         };
@@ -548,12 +544,6 @@ impl AppModel {
                                 loc.name = result.forecast.location_name.clone();
                             }
                         }
-                        self.location_names = self
-                            .config
-                            .locations
-                            .iter()
-                            .map(|l| l.name.clone())
-                            .collect();
 
                         self.alerts = result.alerts;
                         // Keep expansion for alerts still present; drop ids that expired.
@@ -635,12 +625,6 @@ impl AppModel {
                     };
                     self.config.locations.push(location);
                     self.config.active_location_index = self.config.locations.len() - 1;
-                    self.location_names = self
-                        .config
-                        .locations
-                        .iter()
-                        .map(|l| l.name.clone())
-                        .collect();
                     config::save_config(&self.config_handle, &self.config);
                     self.page = Page::Main;
                     self.search_results.clear();
@@ -654,12 +638,6 @@ impl AppModel {
             Message::ActivateLocation(idx) => {
                 if idx < self.config.locations.len() && idx != self.config.active_location_index {
                     self.config.active_location_index = idx;
-                    self.location_names = self
-                        .config
-                        .locations
-                        .iter()
-                        .map(|l| l.name.clone())
-                        .collect();
                     config::save_config(&self.config_handle, &self.config);
                     self.page = Page::Main;
                     self.clear_location_data();
@@ -685,12 +663,6 @@ impl AppModel {
                         self.page = Page::Setup;
                     } else if idx == self.config.active_location_index {
                         self.config.active_location_index = 0;
-                        self.location_names = self
-                            .config
-                            .locations
-                            .iter()
-                            .map(|l| l.name.clone())
-                            .collect();
                         config::save_config(&self.config_handle, &self.config);
                         self.clear_location_data();
                         return self.start_fetch();
@@ -698,12 +670,6 @@ impl AppModel {
                         self.config.active_location_index -= 1;
                     }
 
-                    self.location_names = self
-                        .config
-                        .locations
-                        .iter()
-                        .map(|l| l.name.clone())
-                        .collect();
                     config::save_config(&self.config_handle, &self.config);
                 }
             }
