@@ -38,7 +38,6 @@ label-ozone = Ozon
 label-sunrise = Soluppgång
 label-sunset = Solnedgång
 
-## TODO: Review translations of English stubs
 ##Aviseringar
 alerts-unavailable = Varningar otillgängliga
 alerts-national = { $count ->
@@ -47,20 +46,18 @@ alerts-national = { $count ->
 }
 alert-until = Till { $time }
 alert-full-description = Fullständig beskrivning
-# TODO: Translate English stubs
-# MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
-alert-kind-wind = Wind
-alert-kind-snow-ice = Snow and ice
-alert-kind-thunderstorm = Thunderstorms
-alert-kind-fog = Fog
-alert-kind-high-temperature = High temperatures
-alert-kind-low-temperature = Low temperatures
-alert-kind-coastal-event = Coastal event
-alert-kind-forest-fire = Forest fire
-alert-kind-avalanche = Avalanches
-alert-kind-rain = Rain
-alert-kind-flooding = Flooding
-alert-kind-rain-flood = Rain and flooding
+alert-kind-wind = Vind
+alert-kind-snow-ice = Snö och is
+alert-kind-thunderstorm = Åskväder
+alert-kind-fog = Dimma
+alert-kind-high-temperature = Höga temperaturer
+alert-kind-low-temperature = Låga temperaturer
+alert-kind-coastal-event = Kustevenemang
+alert-kind-forest-fire = Skogsbrand
+alert-kind-avalanche = Laviner
+alert-kind-rain = Regn
+alert-kind-flooding = Översvämning
+alert-kind-rain-flood = Regn och översvämning
 
 ##Sidfot
 # `$minutes` is a number, so a plural selector works here if your language needs one.
@@ -147,5 +144,4 @@ about-summary = Data från Open-Meteo, NWS & JMA
 about-summary-2 = via weathervane
 about-homepage = Hemsida
 about-issues = Rapportera ett problem
-# TODO: Translate English stubs
-about-meteoalarm = European alerts: meteoalarm.org
+about-meteoalarm = Europeiska varningar: meteoalarm.org
