@@ -77,15 +77,30 @@
   </categories>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/nwxnw/cosmic-ext-whether/master/screenshots/whether-languages-store-v0.5.0.png</image>
-      <caption>Current conditions and forecast in Swedish, Polish, Brazilian Portuguese, and English</caption>
-      <caption xml:lang="pl">Obecne warunki oraz prognozy w językach: szwedzkim, polskim, brazylijskim portugalskim i angielskim</caption>
-      <caption xml:lang="de">Aktuelles Wetter und Vorhersagen auf Schwedisch, Polnisch, brasilianischem Portugiesisch und Englisch</caption>
+      <image>https://raw.githubusercontent.com/nwxnw/cosmic-ext-whether/master/screenshots/whether-languages-store-v0.8.0.png</image>
+      <caption>Current conditions and forecast in German, Hungarian, and English</caption>
+      <caption xml:lang="pl">Obecne warunki oraz prognozy w językach: niemieckim, węgierskim i angielskim</caption>
+      <caption xml:lang="de">Aktuelles Wetter und Vorhersagen auf Deutsch, Ungarisch und Englisch</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/nwxnw/cosmic-ext-whether/master/screenshots/whether-conditions-store-v0.8.0.png</image>
+      <caption>Current conditions and forecast in Swedish, Brazilian Portuguese, and Polish</caption>
     </screenshot>
   </screenshots>
   <!-- Release notes are English-only. Do not add xml:lang translations here;
          translate <summary>, <description>, and screenshot <caption> instead. -->
   <releases>
+    <release version="0.8.0" date="2026-12-27">
+      <description>
+        <ul>
+          <li>European weather alerts are titled in your language and tinted by MeteoAlarm's yellow, orange and red warning levels</li>
+          <li>Weather refreshes after waking from sleep, and "Updated" now counts the time asleep</li>
+          <li>Larger rain, snow, storm and overcast icons in the panel, with rain and lightning moved clear of the alert badge</li>
+          <li>Added Hungarian translation</li>
+          <li>Updated Polish, German and Swedish translations</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-10-27">
       <description>
         <ul>

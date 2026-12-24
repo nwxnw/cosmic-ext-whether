@@ -2,7 +2,7 @@
 
 A weather applet for the [COSMIC](https://github.com/pop-os/cosmic-epoch) desktop panel.
 
-![Whether in Swedish, Polish, Brazilian Portuguese, and English](screenshots/whether-languages.png)
+![Whether in German, Polish, Hungarian, and English](screenshots/whether-languages.png)
 
 ## Features
 
