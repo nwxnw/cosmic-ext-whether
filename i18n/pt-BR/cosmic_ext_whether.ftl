@@ -47,20 +47,20 @@ alerts-national = { $count ->
 }
 alert-until = Até { $time }
 alert-full-description = Descrição completa
-# TODO: Translate English stubs
+# TODO: Review stopgap translations
 # MeteoAlarm hazard types, used as the alert title. Name the hazard only: no "warning", no colour.
-alert-kind-wind = Wind
-alert-kind-snow-ice = Snow and ice
-alert-kind-thunderstorm = Thunderstorms
-alert-kind-fog = Fog
-alert-kind-high-temperature = High temperatures
-alert-kind-low-temperature = Low temperatures
-alert-kind-coastal-event = Coastal event
-alert-kind-forest-fire = Forest fire
+alert-kind-wind = Vento
+alert-kind-snow-ice = Neve e gelo
+alert-kind-thunderstorm = Tempestades
+alert-kind-fog = Neblina
+alert-kind-high-temperature = Calor
+alert-kind-low-temperature = Frio
+alert-kind-coastal-event = Agitação marítima
+alert-kind-forest-fire = Incêndio florestal
 alert-kind-avalanche = Avalanches
-alert-kind-rain = Rain
-alert-kind-flooding = Flooding
-alert-kind-rain-flood = Rain and flooding
+alert-kind-rain = Chuva
+alert-kind-flooding = Inundações
+alert-kind-rain-flood = Chuva e inundações
 
 ## Footer
 # `$minutes` is a number, so a plural selector works here if your language needs one.
@@ -147,5 +147,5 @@ about-summary = Dados do Open-Meteo, NWS e JMA
 about-summary-2 = via weathervane
 about-homepage = Página inicial
 about-issues = Relatar um problema
-# TODO: Translate English stubs
-about-meteoalarm = European alerts: meteoalarm.org
+# TODO: Review stopgap translation
+about-meteoalarm = Alertas europeus: meteoalarm.org
