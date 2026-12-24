@@ -94,10 +94,11 @@
       <description>
         <ul>
           <li>European weather alerts are titled in your language and tinted by MeteoAlarm's yellow, orange and red warning levels</li>
+          <li>US alerts show when the event ends, and alerts now cover Ukraine and North Macedonia</li>
           <li>Weather refreshes after waking from sleep, and "Updated" now counts the time asleep</li>
+          <li>Pressure is now adjusted to sea level, so it reads higher than before at higher elevations</li>
           <li>Larger rain, snow, storm and overcast icons in the panel, with rain and lightning moved clear of the alert badge</li>
-          <li>Added Hungarian translation</li>
-          <li>Updated Polish, German and Swedish translations</li>
+          <li>Added Hungarian translation, and updated Polish, German and Swedish translations</li>
         </ul>
       </description>
     </release>
